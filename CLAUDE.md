@@ -77,6 +77,6 @@ telecentric lens."
 - [x] `evaluate.py` (`--all` → Markdown table). Synthetic: 36/36 correct, Ø ±0.3 mm, L +0.2–0.3 mm bias;
   undistort makes synthetic worse (it adds distortion that is not there).
 - [x] README with synthetic results, figures in `docs/`, honest note at the top.
-- [x] Project presented as COMPLETE (learning project with practical value). README: badges, mermaid module map,
+- [x] Project presented as COMPLETE (learning project with practical value). README: minimalist, plain-language step explanations, simple file map,
   error chart `docs/errors.png`. Synthetic note must stay in README.
 - Optional extension (not planned): real iPhone photos + caliper → root `ground_truth.csv`.
