@@ -21,14 +21,7 @@ camera → flat plane → millimetres → pass / fail against a standard size.
 
 ## How the files work together
 
-```mermaid
-flowchart LR
-    A[make_sheet.py] --> P([photo])
-    B[make_synthetic.py] --> P
-    P --> R[rectify.py<br/>flat view]
-    R --> M[measure.py<br/>sizes in mm]
-    M --> E[evaluate.py<br/>check]
-```
+![how the files work together](docs/files_map.svg)
 
 ## How it works
 
