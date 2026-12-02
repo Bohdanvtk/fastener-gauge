@@ -2,9 +2,20 @@
 
 Identify metric screws from one phone photo. Screws lie on a printed sheet with four markers;
 the program measures them in mm and names them (`M3x20`).
-A finished learning project in classical computer vision, no neural networks.
 
 ![pipeline](docs/pipeline.jpg)
+
+## About
+
+A finished learning project with a practical goal.
+
+**Learning side.** It walks through the full chain of classical computer vision without neural
+networks: camera calibration, marker detection, perspective correction, segmentation, contour
+geometry and an honest check of measurement error.
+
+**Practical side.** It sorts a box of mixed screws without a caliper and checks that a batch matches
+the order. It is also a small model of how factories inspect parts with a camera: calibrated
+camera → flat plane → millimetres → pass / fail against a standard size.
 
 > Results are on synthetic images rendered from the printed sheet.
 
@@ -24,10 +35,12 @@ make_synthetic.py ──► test photos ────────┤
 
 ## How it works
 
-1. **Flatten** — the four markers have known positions, so the photo is warped into a top-down view.
-2. **Separate** — dark pixels become "screw", light ones "paper" (Otsu picks the threshold).
-3. **Measure** — each screw is turned horizontal; thickness → diameter, end to end → length.
-4. **Name** — nearest standard size, or `?` if nothing is close.
+1. **Flatten.** The four markers have known positions, so the photo is warped into a top-down view.
+2. **Separate.** Dark pixels become "screw" and light ones "paper"; Otsu picks the threshold.
+3. **Measure.** Each screw is turned horizontal. Its thickness gives the diameter and its end-to-end size gives the length.
+4. **Name.** The nearest standard size is chosen, or `?` if nothing is close.
+
+![close-up](docs/closeup.jpg)
 
 ## Results
 
@@ -35,6 +48,15 @@ make_synthetic.py ──► test photos ────────┤
 Shooting angle (0°, 20°, 40°) barely matters.
 
 ![errors](docs/errors.png)
+
+Glare inside the screw does not break the measurement:
+
+![glare](docs/glare_example.jpg)
+
+## Limits
+
+Glare on the edges, shadows, head height and a bent sheet all shift the result.
+In a factory this is solved with a fixed camera, a backlight and a telecentric lens.
 
 ## Run
 
