@@ -21,16 +21,13 @@ camera → flat plane → millimetres → pass / fail against a standard size.
 
 ## How the files work together
 
-```
-make_sheet.py ──► sheet.pdf (print) ──► photo
-                                          │
-make_synthetic.py ──► test photos ────────┤
-                                          ▼
-                                     rectify.py      flat top-down view, 10 px = 1 mm
-                                          ▼
-                                     measure.py      finds screws, diameter + length
-                                          ▼
-                                     evaluate.py     compares with ground_truth.csv
+```mermaid
+flowchart LR
+    A[make_sheet.py] --> P([photo])
+    B[make_synthetic.py] --> P
+    P --> R[rectify.py<br/>flat view]
+    R --> M[measure.py<br/>sizes in mm]
+    M --> E[evaluate.py<br/>check]
 ```
 
 ## How it works
