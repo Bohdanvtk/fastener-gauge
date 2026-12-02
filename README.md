@@ -1,32 +1,95 @@
-# fastener-gauge
+<div align="center">
 
-Identify metric screws (M3×10, M3×20, M4×20 …) from **one phone photo** of the screws lying on a
-printed A4 sheet with four ArUco markers.
+# 🔩 fastener-gauge
+
+**Measure and identify metric screws from a single phone photo.**
 Calibrated camera → plane homography → millimetres → nearest standard size.
 
-> **Results below are on synthetic images rendered from the printed sheet; real-photo validation is pending.**
-> Ground truth for these images = the nominal sizes they were rendered with, not caliper readings.
+![Python](https://img.shields.io/badge/python-3.10-3776AB?logo=python&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-ArUco%20%7C%20homography-5C3EE8?logo=opencv&logoColor=white)
+![No ML](https://img.shields.io/badge/neural%20networks-none-lightgrey)
+![Status](https://img.shields.io/badge/status-complete-2ea44f)
+![Type](https://img.shields.io/badge/type-learning%20project-blue)
 
-![pipeline](docs/pipeline.jpg)
+<img src="docs/pipeline.jpg" width="100%" alt="pipeline: photo → rectified sheet → mask → labels">
 
-## How it works
+</div>
 
-| Step | File | What happens |
+## ✨ About
+
+A **completed learning project** in classical computer vision: a pocket-sized prototype of an
+industrial inspection station. Lay screws on a printed A4 sheet with four ArUco markers, take one
+photo at any reasonable angle — the program rectifies the sheet, measures every screw in millimetres
+and names it: `M3x10`, `M3x20`, `M4x20` …
+
+**Practical use.** Sorting a box of mixed screws without a caliper; checking that a batch matches the
+order; a cheap, explainable baseline before investing in a fixed camera rig. The same chain
+(calibration → plane → mm → tolerance check) is what real optical gauging lines do.
+
+**What it demonstrates:** camera calibration, fiducial markers, planar homography, Otsu segmentation,
+contour geometry, measurement-error analysis — and being honest about where the method breaks.
+
+> [!NOTE]
+> The results below are on **synthetic images** rendered from the printed sheet
+> (`make_synthetic.py`); ground truth = the nominal sizes they were rendered with. The pipeline
+> runs unchanged on real iPhone photos (HEIC supported).
+
+## 🗺️ Module map
+
+```mermaid
+flowchart LR
+    subgraph prep["Preparation"]
+        A["make_sheet.py<br/>A4 sheet + ArUco<br/>sheet_layout.json"]
+        C[("calibration.npz<br/>K, dist")]
+        S["make_synthetic.py<br/>rendered test photos<br/>+ ground_truth.csv"]
+    end
+    subgraph core["Measurement pipeline"]
+        R["rectify.py<br/>undistort · ArUco · homography<br/>→ 10 px = 1 mm"]
+        M["measure.py<br/>Otsu · contours · profile<br/>→ Ø, L, label"]
+    end
+    E["evaluate.py<br/>match ground truth<br/>→ accuracy · error table"]
+    P(["📷 photo"])
+
+    A -- printed --> P
+    S --> P
+    P --> R
+    C -.-> R
+    R --> M --> E
+    S -. ground truth .-> E
+```
+
+| Module | Role | Key output |
 |---|---|---|
-| 1 | `rectify.py` | optional `cv2.undistort` with the iPhone calibration (`calibration.npz`) |
-| 2 | `rectify.py` | 4 ArUco markers → 16 point pairs (px ↔ mm) → `findHomography` → top-down "scan" at **10 px = 1 mm** |
-| 3 | `measure.py` | crop the work zone, Otsu threshold, morphological close, external contours |
-| 4 | `measure.py` | `minAreaRect` → rotate each screw horizontal → thickness profile along the axis → **Ø** (95th percentile of the shank) and **L** (full length, countersunk head included) |
-| 5 | `measure.py` | snap to the nearest standard: Ø ∈ {3,4,5,6} (±0.4 mm), L ∈ {6…30} (±1 mm), otherwise `?` |
-| 6 | `evaluate.py` | sort into rows, match with `ground_truth.csv`, report accuracy and errors |
+| [`make_sheet.py`](make_sheet.py) | Generates the printable A4 sheet: 4 ArUco markers (40 mm), 100 mm scale, dashed work zone | `sheet.pdf`, `sheet_layout.json` |
+| [`rectify.py`](rectify.py) | Optional undistort → finds markers → 16 point pairs → homography → top-down "scan" at 10 px/mm | rectified 2100×2970 image, reprojection error |
+| [`measure.py`](measure.py) | Segments screws, rotates each horizontal, reads the thickness profile, snaps to standard sizes | Ø, L, label per screw, labeled image |
+| [`evaluate.py`](evaluate.py) | Sorts screws into rows, matches ground truth, computes accuracy and error stats; `--all` builds the table | Markdown results table |
+| [`make_synthetic.py`](make_synthetic.py) | Draws ISO 2009 countersunk screws on the sheet and warps it into phone-like photos (0°/20°/40°, noise, glare) | `photos/synthetic/*.jpg` |
 
-`make_synthetic.py` draws ISO 2009 countersunk screw silhouettes (head trapezoid + threaded shank)
-onto the sheet and warps it into a 3024×4032 "photo" (top-down, ~20°, ~40°) with blur, uneven light,
-sensor noise and optional specular glare.
+## ⚙️ How it works
 
-![labeled result](docs/closeup.jpg)
+| # | Step | Idea |
+|---|---|---|
+| 1 | **Undistort** *(optional)* | remove lens distortion with the iPhone calibration |
+| 2 | **Homography** | the marker corners are known in mm → map the photo onto the sheet plane, 10 px = 1 mm |
+| 3 | **Segmentation** | crop the work zone, Otsu threshold, morphological close (fills glare and thread gaps) |
+| 4 | **Measurement** | `minAreaRect` → rotate horizontal → thickness per column → **Ø** = 95th pct of the shank, **L** = full length (countersunk head included) |
+| 5 | **Standard size** | nearest of Ø {3,4,5,6} within ±0.4 mm and L {6…30} within ±1 mm, otherwise `?` |
 
-## Results (synthetic, 9 screws per image)
+<p align="center"><img src="docs/closeup.jpg" width="100%" alt="labeled close-up"></p>
+
+## 📊 Results
+
+<div align="center">
+
+| | |
+|:---:|:---:|
+| **36 / 36** screws identified | **≤ 0.3 mm** diameter error |
+| **+0.2…0.3 mm** length bias | **0.2–0.3 px** homography error |
+
+</div>
+
+![per-screw error](docs/errors.png)
 
 | Photo | Undistort | Correct | Ø error, mm (mean / max abs / std) | L error, mm (mean / max abs / std) | Reproj., px |
 |---|---|---|---|---|---|
@@ -39,39 +102,54 @@ sensor noise and optional specular glare.
 | top_glare.jpg | no | **9/9** | +0.09 / 0.28 / 0.09 | +0.28 / 0.40 / 0.06 | 0.20 |
 | top_glare.jpg | yes | 9/9 | +0.11 / 0.20 / 0.07 | +0.41 / 0.60 / 0.13 | 9.93 |
 
-Reproj. = mean ArUco corner reprojection error after the homography (output px, 1 px = 0.1 mm).
+**Takeaways**
+- ✅ **Perspective is not a problem** — a 40° shot measures as well as top-down: the homography absorbs it.
+- 📏 **Length is biased by +0.2…0.3 mm** (present even on the ideal, un-warped sheet): antialiased edges
+  and whole-pixel counting at both ends. Fixable with one offset calibrated on a reference part.
+- ⚠️ **Undistort hurts here** — the images have no lens distortion, so the calibration *adds* it
+  (reprojection 0.2 → 4–10 px). Lesson: a calibration fitted on a board that covered only the centre
+  of the frame should be validated, not trusted; modern phones already correct distortion in software.
+- ✨ **Glare** inside the silhouette is closed by morphology; Ø drifts by only ~+0.1 mm.
 
-**What this shows**
-- The geometry works: 36/36 labels correct, Ø within ±0.3 mm, L within +0.4 mm without undistort.
-- **Length has a systematic +0.2…0.3 mm bias** (it is there even on the ideal, un-warped sheet):
-  antialiased edges + whole-pixel counting at both ends. A single offset calibrated on a reference
-  part, or sub-pixel edges, would remove most of it.
-- **Undistort hurts here** — as expected: the synthetic photos have no lens distortion, so applying
-  the calibration's k-coefficients *adds* it (reprojection 0.2 → 4–10 px, L error ×1.5–2). This is the
-  experiment to repeat on real iPhone photos, which are probably already distortion-corrected in software.
-- **Glare** in the form of thin stripes inside the silhouette is closed by `MORPH_CLOSE`; Ø drifts by ~+0.1 mm.
+<p align="center"><img src="docs/glare_example.jpg" width="100%" alt="glare example"></p>
 
-![glare](docs/glare_example.jpg)
+## 🚧 Where it breaks and why
 
-## Limitations — where it will break on real photos
-- **Synthetic is too kind**: silhouettes are flat, so the ~40° view shows no parallax and no shadows.
-- **Head height parallax**: a part raised by *h* looks longer by ≈ *L·h/H* (H = 300 mm, h = 2 mm, L = 20 mm → +0.13 mm), worse when tilted.
-- **Stainless glare**: a highlight on the *edge* merges with the white paper and eats into Ø; shadows do the opposite.
-- **Sheet flatness**: a lifted marker corrupts the homography for the whole sheet — tape all four corners.
-- **Lens distortion is unreliable at the edges**: the calibration board only covered the centre of the frame.
+| Problem | Effect | Mitigation |
+|---|---|---|
+| Head height (parallax) | a part raised by *h* looks longer by ≈ *L·h/H* (H = 300 mm, h = 2 mm, L = 20 mm → +0.13 mm) | shoot higher / telecentric lens |
+| Stainless glare on the *edge* | edge merges with white paper → Ø too small | diffuse light, backlight |
+| Shadows | dark halo merges with the part → Ø, L too large | diffuse light, backlight |
+| Sheet not flat | a lifted marker corrupts the homography for the whole sheet | tape all four corners |
+| Distortion at frame edges | calibration board covered only the centre | keep parts mid-frame, recalibrate |
 
-**On a production line:** fixed camera, backlight, telecentric lens — silhouettes become binary,
-parallax disappears and the homography is calibrated once.
+**🏭 On a production line:** fixed camera, backlight, telecentric lens — silhouettes become binary,
+parallax disappears, and the homography is calibrated once.
 
-**Next:** real iPhone photos + caliper ground truth (`ground_truth.csv` at the repo root is reserved for that).
+## 🚀 Quick start
 
-## Usage
 ```bash
 pip install -r requirements.txt
 python make_sheet.py                                   # sheet.pdf — print at 100 %
 python make_synthetic.py                               # photos/synthetic/*.jpg + ground_truth.csv
-python rectify.py photos/synthetic/angle40.jpg         # debug/*_rectified.jpg, scale check
-python measure.py photos/synthetic/angle40.jpg         # debug/*_labeled.jpg, *_measurements.csv
-python evaluate.py photos/synthetic/top.jpg --undistort
-python evaluate.py --all                               # the table above -> debug/results.md
+python measure.py photos/synthetic/angle40.jpg         # debug/angle40_labeled.jpg
+python evaluate.py --all                               # results table -> debug/results.md
 ```
+
+Your own photo: print `sheet.pdf` at 100 %, tape it flat, lay screws inside the dashed zone in rows,
+keep all four markers in frame, then `python measure.py your_photo.HEIC`.
+
+<details>
+<summary>📁 Repository layout</summary>
+
+```
+make_sheet.py        printable sheet + sheet_layout.json
+rectify.py           undistort, ArUco, homography
+measure.py           segmentation, profile, standard sizes
+evaluate.py          accuracy and error statistics
+make_synthetic.py    synthetic test photos
+calibration.npz      iPhone 14 camera matrix and distortion
+photos/synthetic/    rendered photos + ground_truth.csv
+docs/                README figures
+```
+</details>

@@ -71,11 +71,12 @@ telecentric lens."
 - [x] Sheet printed, screws and caliper bought.
 - [x] Repo structure, `make_sheet.py` (detection of IDs 0–3 on the generated sheet verified).
 - [x] Public GitHub repo: https://github.com/Bohdanvtk/fastener-gauge
-- [ ] 3 real photos (top-down, ~20°, ~40°) with 3 screws, all 4 markers in frame, diffuse light.
 - [x] `rectify.py`, `measure.py` — done; verified on synthetic images.
 - [x] `make_synthetic.py` → `photos/synthetic/` (top, angle20, angle40, top_glare) + its own `ground_truth.csv`
   (nominal sizes, NOT caliper). Never present synthetic results as real.
 - [x] `evaluate.py` (`--all` → Markdown table). Synthetic: 36/36 correct, Ø ±0.3 mm, L +0.2–0.3 mm bias;
   undistort makes synthetic worse (it adds distortion that is not there).
 - [x] README with synthetic results, figures in `docs/`, honest note at the top.
-- [ ] Real iPhone photos + caliper measurements → root `ground_truth.csv`, rerun evaluate, update README.
+- [x] Project presented as COMPLETE (learning project with practical value). README: badges, mermaid module map,
+  error chart `docs/errors.png`. Synthetic note must stay in README.
+- Optional extension (not planned): real iPhone photos + caliper → root `ground_truth.csv`.
